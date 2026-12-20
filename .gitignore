@@ -1,0 +1,28 @@
+# Environment & secrets
+.env
+*.env
+!.env.example
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Vite
+node_modules/
+dist/
+.vite/
+
+# Temp / audio scratch
+*.wav
+*.webm
+*.mp3
+*.m4a
+*.ogg
+*.flac
+
+# OS / Editor
+.DS_Store
+Thumbs.db
