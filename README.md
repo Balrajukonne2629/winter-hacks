@@ -2,6 +2,12 @@
 
 > Turning Dadi's spoken Hinglish cooking wisdom into structured heirloom recipes **without erasing the magic** — built for **WeMakeDevs × AWS Winter Hacks**.
 
+## Live Deployment
+
+- **Frontend (AWS Amplify Hosting):** https://andaaz-se-r16b6t.amplify.app/
+- **Backend (AWS Lambda Web Functions, `python3.15` ARM64, `ap-south-1`):** https://0wj36wlm4bqjysv9.ldc.lambda-web.ap-south-1.on.aws
+- **Health Check:** https://0wj36wlm4bqjysv9.ldc.lambda-web.ap-south-1.on.aws/api/health
+
 ## The Problem
 
 Indian family recipes rarely live on measuring spoons. They live in voice notes and evening kitchen commentary filled with phrases like *"thoda sa ghee"*, *"ek mutthi kaaju"*, *"andaaz se cheeni"*, *"chutki bhar elaichi"*, and *"jab tak gaajar naram ho ke khushboo na chhode"*.
@@ -60,12 +66,14 @@ Built around winter comfort cooking — starting with **Dadi's Gajar ka Halwa**,
 
 | Service | Resource / Identifier | Purpose | Status in Project `843968570548` |
 | --- | --- | --- | --- |
-| **Amazon S3** | `andaaz-se-audio-843968570548` | Private audio storage (Block Public Access ON, CORS for `http://localhost:5173`) | Provisioned & verified live |
+| **AWS Amplify Hosting** | `https://andaaz-se-r16b6t.amplify.app/` | Hosts the React + Vite + Tailwind frontend (`amplify.yml`, `appRoot: frontend`) | Deployed live |
+| **AWS Lambda Web Functions** | `andaaz-se-backend` (`python3.15` ARM64, `wsgi:app:app`) | Runs the Flask API with least-privilege IAM role `andaaz-se-lambda-web-role` (`ap-south-1`) | Deployed live (`200 OK` on `/api/health`) |
+| **Amazon S3** | `andaaz-se-audio-843968570548` | Private audio & versioned deployment artifact storage (Block Public Access ON, CORS for localhost + Amplify) | Provisioned & verified live |
 | **Amazon DynamoDB** | `AndaazSeRecipes` (`recipeId` String PK, `PAY_PER_REQUEST`) | Persists structured recipes, vague flags, visual cues, and confirmed quantities | Provisioned (`ACTIVE`) & CRUD verified live |
 | **Amazon Bedrock** | `apac.amazon.nova-lite-v1:0` (APAC cross-region inference profile) | Structured Hinglish extraction & sensory-cue preservation via `Converse` | Model `ACTIVE` in `ap-south-1` — `get-foundation-model-availability` reports `authorizationStatus: NOT_AUTHORIZED` (`ValidationException: Operation not allowed`) |
-| **Strands Agents** | `strands-agents` (`Agent` + `BedrockModel`) | Agent loop orchestrating strict JSON extraction with retry-on-malformed | Wired live in `backend/app.py` (zero mocks) |
-| **Amazon Transcribe** | Multi-language (`hi-IN`, `en-IN`), fallback `hi-IN` | Converts recorded/uploaded Hinglish speech from S3 to text | Wired live in `backend/app.py` — requires Paid Plan in the new AWS experience (`AWS Settings > Billing`) |
-| **AWS STS / CLI Login** | Profile `winter-hacks` (`botocore[crt]`) | Short-lived session credentials via `aws login` (no IAM users or static keys) | Verified live |
+| **Strands Agents** | `strands-agents` (`Agent` + `BedrockModel` / optional `GeminiModel`) | Agent loop orchestrating strict JSON extraction with retry-on-malformed (`MODEL_PROVIDER=bedrock|gemini`) | Deployed live in `andaaz-se-backend` (zero mocks) |
+| **Amazon Transcribe** | Multi-language (`hi-IN`, `en-IN`), fallback `hi-IN` | Converts recorded/uploaded Hinglish speech from S3 to text | Wired live — requires Paid Plan in the new AWS experience (Free Tier SCP `p-u6toidkl` denies `transcribe:*`) |
+| **AWS STS / IAM** | `aws login` locally (`winter-hacks`); IAM role on Lambda | Short-lived credentials locally, execution role on AWS (no IAM users or static keys) | Verified live |
 
 > **Honest note on mocks:** There are **zero fake/mock AI responses** in `backend/app.py`. If Bedrock is still completing account verification (`503 BEDROCK_ACCOUNT_VERIFICATION_PENDING`) or Transcribe is gated by the Free Tier SCP (`403 TRANSCRIBE_ACCESS_DENIED`), the backend reports the exact AWS error code and preserves any uploaded S3 object key.
 

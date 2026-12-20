@@ -17,6 +17,9 @@ import RecipeView from './components/RecipeView.jsx';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const apiUrl = (path) => `${API_BASE}${path}`;
+const BACKEND_HINT = API_BASE
+  ? `Could not reach the backend API (${API_BASE}). Check that the endpoint is live and CORS allows this origin.`
+  : 'Confirm the Flask backend is running on http://127.0.0.1:5000 and retry.';
 
 const INITIAL_STEPS = [
   { id: 's3', label: 'Amazon S3', detail: 'Audio storage' },
@@ -140,7 +143,7 @@ export default function App() {
         setErrorBanner({
           title: 'Could not load saved recipes',
           message: err.message,
-          hint: 'Confirm the Flask backend is running on port 5000 and refresh.',
+          hint: BACKEND_HINT,
         });
       } finally {
         setLoadingRecipes(false);
@@ -227,7 +230,7 @@ export default function App() {
       setErrorBanner({
         title: 'Could not reach backend',
         message: err.message,
-        hint: 'Check that Flask is running on http://127.0.0.1:5000.',
+        hint: BACKEND_HINT,
       });
     } finally {
       setBusy(false);
@@ -319,7 +322,7 @@ export default function App() {
       setErrorBanner({
         title: 'Demo extraction failed',
         message: err.message,
-        hint: 'Check that Flask is running on http://127.0.0.1:5000.',
+        hint: BACKEND_HINT,
       });
     } finally {
       setBusy(false);
@@ -364,7 +367,7 @@ export default function App() {
       setErrorBanner({
         title: 'Extraction request failed',
         message: err.message,
-        hint: 'Check that Flask is running on http://127.0.0.1:5000.',
+        hint: BACKEND_HINT,
       });
     } finally {
       setBusy(false);

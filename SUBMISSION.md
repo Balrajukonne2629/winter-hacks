@@ -17,12 +17,19 @@ Across South Asian households, family recipes are passed down orally in Hinglish
 3. **Lock in family quantities over time:** Flagged ingredients appear as warm amber **Andaaz Se** cards with an inline quick-edit input and **"Confirm Quantity"** button that persists straight to **Amazon DynamoDB** (`PATCH /api/recipes/<id>/confirm`) and flips the badge to green **Confirmed**.
 4. **Heirloom transparency:** Every recipe displays a collapsible raw Hinglish transcript plus live AWS metadata chips (`DynamoDB recipeId`, `Bedrock modelId`, `S3 key`, `Transcribe jobName`).
 
+## Live Links
+- **Frontend (AWS Amplify):** https://andaaz-se-r16b6t.amplify.app/
+- **Backend API (AWS Lambda Web Functions, `ap-south-1`):** https://0wj36wlm4bqjysv9.ldc.lambda-web.ap-south-1.on.aws
+- **Health Check:** https://0wj36wlm4bqjysv9.ldc.lambda-web.ap-south-1.on.aws/api/health
+
 ## Where AWS Fits (`ap-south-1`)
-- **Amazon S3 (`andaaz-se-audio-843968570548`):** Private bucket (Block Public Access ON, CORS configured for `http://localhost:5173`) storing raw spoken recipe recordings.
+- **AWS Amplify Hosting:** Serves the React + Vite + Tailwind Heirloom Winter Kitchen frontend from `amplify.yml` (`appRoot: frontend`).
+- **AWS Lambda Web Functions (`andaaz-se-backend`, `python3.15` ARM64):** Runs the Flask WSGI API directly behind HTTPS with least-privilege IAM role `andaaz-se-lambda-web-role` (zero API Gateway boilerplate, zero static keys).
+- **Amazon S3 (`andaaz-se-audio-843968570548`):** Private versioned bucket (Block Public Access ON, CORS configured for localhost + Amplify) storing spoken recipe recordings and the scoped `/deploy/*` backend artifact.
 - **Amazon Transcribe:** Multi-language speech-to-text (`IdentifyMultipleLanguages=True`, `["hi-IN", "en-IN"]`) with automatic single-language `hi-IN` fallback for Hinglish audio.
-- **Strands Agents + Amazon Bedrock (`apac.amazon.nova-lite-v1:0`):** Agent-orchestrated structured extraction using `BedrockModel`, explicit `max_tokens`, markdown-fence stripping, and single corrective JSON retry.
+- **Strands Agents + Amazon Bedrock (`apac.amazon.nova-lite-v1:0`):** Agent-orchestrated structured extraction using `BedrockModel` (plus pluggable `GeminiModel` via `MODEL_PROVIDER=gemini` inside the same Strands `Agent`), explicit `max_tokens`, markdown-fence stripping, and single corrective JSON retry.
 - **Amazon DynamoDB (`AndaazSeRecipes`):** On-demand (`PAY_PER_REQUEST`) NoSQL persistence for heirloom recipes, saved sidebar history, and per-ingredient quantity confirmations.
-- **Security & Auth:** Built on the new AWS experience using short-lived `aws login` credentials (`profile: winter-hacks`, `botocore[crt]`) — zero IAM users, zero hardcoded keys.
+- **Security & Auth:** Built on the new AWS experience using short-lived `aws login` credentials locally (`profile: winter-hacks`, `botocore[crt]`) and an execution role on Lambda — zero IAM users, zero hardcoded keys.
 
 ## Live Verification Status
 - `GET /api/health` -> `200 OK` (STS `843968570548`, S3 `ok`, DynamoDB `ACTIVE`).
