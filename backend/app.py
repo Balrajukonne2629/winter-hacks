@@ -21,12 +21,23 @@ from strands.models import BedrockModel
 
 load_dotenv(Path(__file__).with_name(".env"))
 
-AWS_PROFILE = os.getenv("AWS_PROFILE", "winter-hacks").strip()
+AWS_PROFILE = os.getenv("AWS_PROFILE", "").strip()
 AWS_REGION = os.getenv("AWS_REGION", "ap-south-1").strip()
 S3_BUCKET = os.getenv("S3_BUCKET", "andaaz-se-audio-843968570548").strip()
 DDB_TABLE = os.getenv("DDB_TABLE", "AndaazSeRecipes").strip()
+MODEL_PROVIDER = os.getenv("MODEL_PROVIDER", "bedrock").strip().lower()
 BEDROCK_MODEL_ID = os.getenv("BEDROCK_MODEL_ID", "apac.amazon.nova-lite-v1:0").strip()
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL_ID = os.getenv("GEMINI_MODEL_ID", "gemini-2.5-flash").strip()
+ACTIVE_MODEL_ID = GEMINI_MODEL_ID if MODEL_PROVIDER == "gemini" else BEDROCK_MODEL_ID
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173").strip()
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+ALLOWED_ORIGINS = [
+    o.strip().rstrip("/")
+    for o in (_raw_origins.split(",") if _raw_origins else [FRONTEND_ORIGIN, "http://127.0.0.1:5173"])
+    if o.strip()
+]
+ALLOWED_ORIGINS = list(dict.fromkeys(ALLOWED_ORIGINS))
 FLASK_PORT = int(os.getenv("FLASK_PORT", "5000"))
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
@@ -104,8 +115,9 @@ logger = logging.getLogger("andaaz-se")
 
 
 def _build_session() -> boto3.Session:
-    """Create a boto3 Session using AWS_PROFILE with env-var/default-chain fallback."""
-    if AWS_PROFILE and not os.getenv("AWS_ACCESS_KEY_ID"):
+    """Use AWS_PROFILE locally when set; otherwise use IAM execution role / default chain."""
+    on_aws_runtime = bool(os.getenv("AWS_EXECUTION_ENV") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+    if AWS_PROFILE and not on_aws_runtime and not os.getenv("AWS_ACCESS_KEY_ID"):
         try:
             return boto3.Session(profile_name=AWS_PROFILE, region_name=AWS_REGION)
         except ProfileNotFound:
@@ -127,7 +139,7 @@ recipes_table = ddb_resource.Table(DDB_TABLE)
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
-CORS(app, resources={r"/api/*": {"origins": [FRONTEND_ORIGIN, "http://127.0.0.1:5173"]}})
+CORS(app, resources={r"/api/*": {"origins": ALLOWED_ORIGINS}})
 
 
 @app.errorhandler(413)
@@ -223,7 +235,9 @@ def _normalize_recipe(
         "sourceTranscript": transcript,
         "s3Key": s3_key,
         "transcribeJob": transcribe_job,
-        "bedrockModel": BEDROCK_MODEL_ID,
+        "modelProvider": MODEL_PROVIDER,
+        "modelId": ACTIVE_MODEL_ID,
+        "bedrockModel": ACTIVE_MODEL_ID,
         "createdAt": now_iso,
         "ingredients": ingredients,
         "steps": steps,
@@ -264,7 +278,34 @@ def _classify_aws_error(err: Exception) -> tuple[int, dict]:
                 ),
             }
         return 502, {"code": code, "error": f"{code}: {msg}"}
+    if isinstance(err, PermissionError):
+        return 503, {"code": "GEMINI_API_KEY_MISSING", "error": str(err)}
     return 500, {"code": "INTERNAL_ERROR", "error": str(err)}
+
+
+def _build_model():
+    """Return the configured Strands model (bedrock or gemini)."""
+    if MODEL_PROVIDER == "gemini":
+        if not GEMINI_API_KEY:
+            raise PermissionError(
+                "GEMINI_API_KEY is not set. Add it to backend/.env or Lambda environment variables."
+            )
+        from strands.models.gemini import GeminiModel
+
+        return GeminiModel(
+            client_args={"api_key": GEMINI_API_KEY},
+            model_id=GEMINI_MODEL_ID,
+            params={"max_output_tokens": 2048, "temperature": 0.2},
+        )
+    if MODEL_PROVIDER == "bedrock":
+        return BedrockModel(
+            boto_session=session,
+            boto_client_config=BOTO_CONFIG,
+            model_id=BEDROCK_MODEL_ID,
+            max_tokens=2048,
+            temperature=0.2,
+        )
+    raise ValueError(f"Unsupported MODEL_PROVIDER '{MODEL_PROVIDER}'. Use 'bedrock' or 'gemini'.")
 
 
 def extract_recipe_with_agent(
@@ -273,16 +314,9 @@ def extract_recipe_with_agent(
     transcribe_job: str | None = None,
     dish_hint: str | None = None,
 ) -> dict:
-    """Invoke a Strands Agent backed by Amazon Bedrock and persist the recipe in DynamoDB."""
-    bedrock_model = BedrockModel(
-        boto_session=session,
-        boto_client_config=BOTO_CONFIG,
-        model_id=BEDROCK_MODEL_ID,
-        max_tokens=2048,
-        temperature=0.2,
-    )
+    """Invoke a Strands Agent (Bedrock or Gemini) and persist the recipe in DynamoDB."""
     agent = Agent(
-        model=bedrock_model,
+        model=_build_model(),
         system_prompt=SYSTEM_PROMPT,
         callback_handler=None,
     )
@@ -382,8 +416,10 @@ def health():
     checks = {
         "status": "ok",
         "region": AWS_REGION,
-        "profile": AWS_PROFILE or "default-chain",
-        "model": BEDROCK_MODEL_ID,
+        "profile": AWS_PROFILE or "iam-role",
+        "modelProvider": MODEL_PROVIDER,
+        "modelId": ACTIVE_MODEL_ID,
+        "model": ACTIVE_MODEL_ID,
         "bucket": S3_BUCKET,
         "table": DDB_TABLE,
     }

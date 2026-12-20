@@ -1,0 +1,8 @@
+# Minimal cloud dependencies for AWS Lambda Web Functions (no awscrt/CRT on IAM role)
+boto3>=1.41.0
+strands-agents
+google-genai
+flask
+flask-cors
+python-dotenv
+requests

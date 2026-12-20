@@ -30,6 +30,7 @@ function formatFullDate(iso) {
 export default function RecipeView({
   recipe,
   fallbackModel,
+  fallbackProvider,
   draftQuantities,
   confirmingId,
   onChangeDraft,
@@ -40,7 +41,8 @@ export default function RecipeView({
   const { totalVague, confirmedVague } = recipeCounts(recipe);
   const pct = totalVague > 0 ? Math.round((confirmedVague / totalVague) * 100) : 0;
   const allConfirmed = totalVague > 0 && confirmedVague === totalVague;
-  const modelLabel = recipe.bedrockModel || fallbackModel;
+  const modelLabel = recipe.modelId || recipe.bedrockModel || fallbackModel;
+  const providerLabel = recipe.modelProvider || fallbackProvider || 'bedrock';
 
   // Dynamic Recipe JSON-LD strictly from real visible fields; cleaned up on switch/unmount
   useEffect(() => {
@@ -369,7 +371,7 @@ export default function RecipeView({
           {modelLabel && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--color-hearth-surface)] border border-[var(--color-hearth-line)]">
               <Sparkles className="h-3 w-3 text-[var(--color-saffron)]" />
-              model: {modelLabel}
+              {providerLabel}: {modelLabel}
             </span>
           )}
           {recipe.s3Key && recipe.s3Key !== 'null' && (

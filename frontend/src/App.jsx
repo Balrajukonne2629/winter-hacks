@@ -15,10 +15,13 @@ import Sidebar, { recipeCounts } from './components/Sidebar.jsx';
 import PipelineStepper from './components/PipelineStepper.jsx';
 import RecipeView from './components/RecipeView.jsx';
 
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const apiUrl = (path) => `${API_BASE}${path}`;
+
 const INITIAL_STEPS = [
   { id: 's3', label: 'Amazon S3', detail: 'Audio storage' },
   { id: 'transcribe', label: 'Amazon Transcribe', detail: 'hi-IN / en-IN' },
-  { id: 'bedrock', label: 'Strands + Bedrock', detail: 'Extract vague cues' },
+  { id: 'bedrock', label: 'Strands Agent', detail: 'Extract vague cues' },
   { id: 'ddb', label: 'DynamoDB', detail: 'AndaazSeRecipes' },
 ];
 
@@ -108,7 +111,7 @@ export default function App() {
 
   const fetchHealth = useCallback(async () => {
     try {
-      const res = await fetch('/api/health');
+      const res = await fetch(apiUrl('/api/health'));
       const data = await safeReadJson(res);
       setHealth(data);
     } catch (err) {
@@ -120,7 +123,7 @@ export default function App() {
     async (keepSelection = true) => {
       setLoadingRecipes(true);
       try {
-        const res = await fetch('/api/recipes');
+        const res = await fetch(apiUrl('/api/recipes'));
         const data = await safeReadJson(res);
         if (!res.ok) throw new Error(data.error || 'Failed to load recipes');
         const list = data.recipes || [];
@@ -164,7 +167,7 @@ export default function App() {
       const form = new FormData();
       form.append('file', fileBlob, filename);
 
-      const uploadRes = await fetch('/api/upload', { method: 'POST', body: form });
+      const uploadRes = await fetch(apiUrl('/api/upload'), { method: 'POST', body: form });
       const uploadData = await safeReadJson(uploadRes);
 
       if (!uploadRes.ok) {
@@ -192,7 +195,7 @@ export default function App() {
       updateStep('transcribe', 'done', uploadData.jobName);
       updateStep('bedrock', 'active', 'Extracting Hinglish recipe…');
 
-      const extractRes = await fetch('/api/extract', {
+      const extractRes = await fetch(apiUrl('/api/extract'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -214,7 +217,8 @@ export default function App() {
         return;
       }
 
-      updateStep('bedrock', 'done', recipe.bedrockModel || health?.model || 'Nova Lite');
+      const activeLabel = recipe.modelId || recipe.bedrockModel || health?.modelId || health?.model || 'Nova Lite';
+      updateStep('bedrock', 'done', activeLabel);
       updateStep('ddb', 'done', recipe.recipeId);
       selectRecipe(recipe);
       setRecipes((prev) => [recipe, ...prev.filter((r) => r.recipeId !== recipe.recipeId)]);
@@ -293,7 +297,7 @@ export default function App() {
     updateStep('transcribe', 'skipped', 'Demo transcript');
     updateStep('bedrock', 'active', 'Running Strands Agent…');
     try {
-      const res = await fetch('/api/demo-extract', { method: 'POST' });
+      const res = await fetch(apiUrl('/api/demo-extract'), { method: 'POST' });
       const data = await safeReadJson(res);
       if (!res.ok) {
         updateStep('bedrock', 'error', data.code || `HTTP ${res.status}`);
@@ -305,7 +309,8 @@ export default function App() {
         });
         return;
       }
-      updateStep('bedrock', 'done', data.bedrockModel || health?.model || 'Nova Lite');
+      const activeLabel = data.modelId || data.bedrockModel || health?.modelId || health?.model || 'Nova Lite';
+      updateStep('bedrock', 'done', activeLabel);
       updateStep('ddb', 'done', data.recipeId);
       selectRecipe(data);
       setRecipes((prev) => [data, ...prev.filter((r) => r.recipeId !== data.recipeId)]);
@@ -330,7 +335,7 @@ export default function App() {
     updateStep('transcribe', 'skipped', 'Direct text input');
     updateStep('bedrock', 'active', 'Running Strands Agent…');
     try {
-      const res = await fetch('/api/extract', {
+      const res = await fetch(apiUrl('/api/extract'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -349,7 +354,8 @@ export default function App() {
         });
         return;
       }
-      updateStep('bedrock', 'done', data.bedrockModel || health?.model || 'Nova Lite');
+      const activeLabel = data.modelId || data.bedrockModel || health?.modelId || health?.model || 'Nova Lite';
+      updateStep('bedrock', 'done', activeLabel);
       updateStep('ddb', 'done', data.recipeId);
       selectRecipe(data);
       setRecipes((prev) => [data, ...prev.filter((r) => r.recipeId !== data.recipeId)]);
@@ -405,7 +411,7 @@ export default function App() {
     setConfirmingId(ing.id);
     setErrorBanner(null);
     try {
-      const res = await fetch(`/api/recipes/${selectedRecipe.recipeId}/confirm`, {
+      const res = await fetch(apiUrl(`/api/recipes/${selectedRecipe.recipeId}/confirm`), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ingredientId: ing.id, quantity }),
@@ -480,7 +486,11 @@ export default function App() {
                     : 'bg-[var(--color-saffron)] animate-pulse-dot'
                 }`}
               />
-              {isHealthy ? 'AWS Connected' : isOffline ? 'Backend Offline' : 'Connecting…'}
+              {isHealthy
+                ? `AWS Connected · ${health.modelProvider || 'bedrock'}`
+                : isOffline
+                ? 'Backend Offline'
+                : 'Connecting…'}
             </span>
           </div>
         </div>
@@ -726,7 +736,8 @@ export default function App() {
           {selectedRecipe && (
             <RecipeView
               recipe={selectedRecipe}
-              fallbackModel={health?.model}
+              fallbackModel={health?.modelId || health?.model}
+              fallbackProvider={health?.modelProvider}
               draftQuantities={draftQuantities}
               confirmingId={confirmingId}
               onChangeDraft={(id, val) =>

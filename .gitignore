@@ -15,13 +15,15 @@ node_modules/
 dist/
 .vite/
 
-# Temp / audio scratch
+# Temp / audio scratch / lambda builds
 *.wav
 *.webm
 *.mp3
 *.m4a
 *.ogg
 *.flac
+*.zip
+backend/build_lambda/
 
 # OS / Editor
 .DS_Store
