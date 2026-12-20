@@ -110,5 +110,5 @@ venv\Scripts\python.exe smoke_test.py
 
 ## AI Coding Tools Disclosure
 
-- Built with **Antigravity** (Google DeepMind) using AWS Agent Toolkit skills (`aws-sdk-python-usage`, `amazon-bedrock`, `aws-storage`, `aws-database`) and project starter rules in [AGENTS.md](AGENTS.md).
+- Built with **Antigravity** (Google DeepMind) using the **`impeccable`** UI skill (`.agent/skills/impeccable/`), **`ponytail`**, AWS Agent Toolkit skills (`aws-sdk-python-usage`, `amazon-bedrock`, `aws-storage`, `aws-database`), and project starter rules in [AGENTS.md](AGENTS.md).
 - All AWS resources, boto3 calls, Strands Agent wiring, smoke tests, and frontend Vite production build were executed directly in this workspace against AWS project `843968570548` (`ap-south-1`).

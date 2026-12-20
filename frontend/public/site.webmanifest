@@ -1,0 +1,17 @@
+{
+  "name": "Andaaz Se — Heirloom Hinglish Recipe Preserver",
+  "short_name": "Andaaz Se",
+  "description": "Turn spoken Hinglish family cooking commentary into structured heirloom recipes with ranges and visual cues.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#100c09",
+  "theme_color": "#100c09",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

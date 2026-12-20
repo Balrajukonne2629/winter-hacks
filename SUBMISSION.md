@@ -33,5 +33,6 @@ Across South Asian households, family recipes are passed down orally in Hinglish
 *(Before recording the final demo video, re-run `POST /api/demo-extract` once AWS project verification completes, and upgrade the project plan in AWS Settings > Billing using available credits if showcasing live Amazon Transcribe.)*
 
 ## AI Coding Tools Used
-- **Antigravity** (Google DeepMind) for architecture scaffolding, boto3/Strands/Flask implementation, React + Tailwind UI, AWS CLI provisioning, verification, and documentation.
+- **Antigravity** (Google DeepMind) for architecture scaffolding, boto3/Strands/Flask implementation, React + Tailwind UI, AWS CLI provisioning, SEO, verification, and documentation.
+- **`impeccable`** (UI audit, typography, color, layout, hardening, and polish) + **`ponytail`** (minimalism).
 - **AWS Agent Toolkit** skills (`aws-sdk-python-usage`, `amazon-bedrock`, `aws-storage`, `aws-database`) installed locally via `aws configure agent-toolkit`.

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -41,6 +41,50 @@ export default function RecipeView({
   const pct = totalVague > 0 ? Math.round((confirmedVague / totalVague) * 100) : 0;
   const allConfirmed = totalVague > 0 && confirmedVague === totalVague;
   const modelLabel = recipe.bedrockModel || fallbackModel;
+
+  // Dynamic Recipe JSON-LD strictly from real visible fields; cleaned up on switch/unmount
+  useEffect(() => {
+    const scriptId = 'andaaz-se-recipe-jsonld';
+    const existing = document.getElementById(scriptId);
+    if (existing) existing.remove();
+
+    const ingredients = (recipe.ingredients || [])
+      .map((i) => {
+        const qty = i.quantity || i.suggestedRange || i.originalPhrase || '';
+        return [qty, i.name].filter(Boolean).join(' ').trim();
+      })
+      .filter(Boolean);
+
+    const instructions = (recipe.steps || [])
+      .filter((s) => s && s.instruction)
+      .map((s) => ({
+        '@type': 'HowToStep',
+        position: s.stepNumber,
+        text: s.visualCue ? `${s.instruction} Visual cue: ${s.visualCue}` : s.instruction,
+      }));
+
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Recipe',
+      name: recipe.title,
+      description: `${recipe.dish} heirloom recipe preserving spoken Hinglish cues (${confirmedVague} of ${totalVague} vague quantities confirmed).`,
+      recipeCategory: recipe.dish,
+      ...(recipe.servings ? { recipeYield: `${recipe.servings} servings` } : {}),
+      ...(recipe.createdAt ? { datePublished: recipe.createdAt } : {}),
+      ...(ingredients.length > 0 ? { recipeIngredient: ingredients } : {}),
+      ...(instructions.length > 0 ? { recipeInstructions: instructions } : {}),
+    };
+
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.type = 'application/ld+json';
+    script.textContent = JSON.stringify(jsonLd);
+    document.head.appendChild(script);
+
+    return () => {
+      script.remove();
+    };
+  }, [recipe, confirmedVague, totalVague]);
 
   return (
     <article
@@ -207,7 +251,7 @@ export default function RecipeView({
                       value={draftQuantities[ing.id] ?? ''}
                       onChange={(e) => onChangeDraft(ing.id, e.target.value)}
                       placeholder={ing.suggestedRange || 'Exact quantity'}
-                      className="flex-1 min-w-0 h-9 rounded-lg bg-[var(--color-hearth-bg)] border border-[var(--color-hearth-line-strong)] px-3 text-[13px] font-mono text-[var(--color-cream)] placeholder-[var(--color-cream-muted)] focus:outline-none focus:border-[var(--color-saffron)]"
+                      className="flex-1 min-w-0 h-10 sm:h-9 rounded-lg bg-[var(--color-hearth-bg)] border border-[var(--color-hearth-line-strong)] px-3 text-base sm:text-[13px] font-mono text-[var(--color-cream)] placeholder-[var(--color-cream-muted)] focus:outline-none focus:border-[var(--color-saffron)]"
                     />
                     <button
                       type="submit"
@@ -328,13 +372,13 @@ export default function RecipeView({
               model: {modelLabel}
             </span>
           )}
-          {recipe.s3Key && (
+          {recipe.s3Key && recipe.s3Key !== 'null' && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--color-hearth-surface)] border border-[var(--color-hearth-line)]">
               <HardDrive className="h-3 w-3 text-[var(--color-cream-soft)]" />
               s3: {recipe.s3Key}
             </span>
           )}
-          {recipe.transcribeJob && (
+          {recipe.transcribeJob && recipe.transcribeJob !== 'null' && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--color-hearth-surface)] border border-[var(--color-hearth-line)]">
               <FileAudio className="h-3 w-3 text-[var(--color-cream-soft)]" />
               transcribe: {recipe.transcribeJob}

@@ -143,6 +143,11 @@ def handle_file_too_large(_err):
     )
 
 
+@app.errorhandler(404)
+def handle_not_found(_err):
+    return jsonify({"code": "NOT_FOUND", "error": "Endpoint not found."}), 404
+
+
 def _json_safe(value):
     """Convert DynamoDB Decimal values into native Python numbers for JSON responses."""
     if isinstance(value, Decimal):

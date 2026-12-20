@@ -65,7 +65,7 @@ export default function Sidebar({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto pr-1 space-y-1">
+      <nav aria-label="Saved recipes list" className="flex-1 overflow-y-auto pr-1 space-y-1">
         {recipes.length === 0 ? (
           <div className="py-6 px-2 space-y-1.5">
             <p className="text-[13px] font-medium text-[var(--color-cream-soft)]">
@@ -128,7 +128,7 @@ export default function Sidebar({
             );
           })
         )}
-      </div>
+      </nav>
     </div>
   );
 

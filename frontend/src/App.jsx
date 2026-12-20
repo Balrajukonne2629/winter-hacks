@@ -613,7 +613,7 @@ export default function App() {
                     value={dishHint}
                     onChange={(e) => setDishHint(e.target.value)}
                     placeholder="Optional dish name (e.g., Masala Chai, Dal Tadka)"
-                    className="flex-1 min-w-[220px] h-9 rounded-lg bg-[var(--color-hearth-bg)] border border-[var(--color-hearth-line-strong)] px-3 text-[13px] text-[var(--color-cream)] placeholder-[var(--color-cream-muted)] focus:outline-none focus:border-[var(--color-saffron)]"
+                    className="flex-1 min-w-[220px] h-10 sm:h-9 rounded-lg bg-[var(--color-hearth-bg)] border border-[var(--color-hearth-line-strong)] px-3 text-base sm:text-[13px] text-[var(--color-cream)] placeholder-[var(--color-cream-muted)] focus:outline-none focus:border-[var(--color-saffron)]"
                   />
                   <button
                     type="button"
@@ -639,7 +639,7 @@ export default function App() {
                   onChange={(e) => setManualTranscript(e.target.value)}
                   rows={3}
                   placeholder="Kadhai mein thoda sa ghee daalo, phir kaddookas ki gaajar jab tak naram ho ke khushboo na chhode bhuno…"
-                  className="w-full rounded-lg bg-[var(--color-hearth-bg)] border border-[var(--color-hearth-line-strong)] px-3.5 py-2.5 text-[14px] leading-relaxed text-[var(--color-cream)] placeholder-[var(--color-cream-muted)] focus:outline-none focus:border-[var(--color-saffron)]"
+                  className="w-full rounded-lg bg-[var(--color-hearth-bg)] border border-[var(--color-hearth-line-strong)] px-3.5 py-2.5 text-base sm:text-[14px] leading-relaxed text-[var(--color-cream)] placeholder-[var(--color-cream-muted)] focus:outline-none focus:border-[var(--color-saffron)]"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">

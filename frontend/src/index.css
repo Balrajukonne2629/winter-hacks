@@ -116,9 +116,12 @@
   .animate-pulse-dot {
     animation: none;
   }
-  *, *::before, *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+  * {
+    scroll-behavior: auto !important;
+  }
+  .transition-colors, .transition-all, .transition-transform {
+    transition-duration: 120ms !important;
+    transition-property: opacity, background-color, border-color, color !important;
   }
 }
 
