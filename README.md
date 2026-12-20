@@ -62,7 +62,7 @@ Built around winter comfort cooking — starting with **Dadi's Gajar ka Halwa**,
 | --- | --- | --- | --- |
 | **Amazon S3** | `andaaz-se-audio-843968570548` | Private audio storage (Block Public Access ON, CORS for `http://localhost:5173`) | Provisioned & verified live |
 | **Amazon DynamoDB** | `AndaazSeRecipes` (`recipeId` String PK, `PAY_PER_REQUEST`) | Persists structured recipes, vague flags, visual cues, and confirmed quantities | Provisioned (`ACTIVE`) & CRUD verified live |
-| **Amazon Bedrock** | `apac.amazon.nova-lite-v1:0` (APAC cross-region inference profile) | Structured Hinglish extraction & sensory-cue preservation via `Converse` | Model `ACTIVE` in `ap-south-1` — inference pending AWS's <2h new-project verification |
+| **Amazon Bedrock** | `apac.amazon.nova-lite-v1:0` (APAC cross-region inference profile) | Structured Hinglish extraction & sensory-cue preservation via `Converse` | Model `ACTIVE` in `ap-south-1` — `get-foundation-model-availability` reports `authorizationStatus: NOT_AUTHORIZED` (`ValidationException: Operation not allowed`) |
 | **Strands Agents** | `strands-agents` (`Agent` + `BedrockModel`) | Agent loop orchestrating strict JSON extraction with retry-on-malformed | Wired live in `backend/app.py` (zero mocks) |
 | **Amazon Transcribe** | Multi-language (`hi-IN`, `en-IN`), fallback `hi-IN` | Converts recorded/uploaded Hinglish speech from S3 to text | Wired live in `backend/app.py` — requires Paid Plan in the new AWS experience (`AWS Settings > Billing`) |
 | **AWS STS / CLI Login** | Profile `winter-hacks` (`botocore[crt]`) | Short-lived session credentials via `aws login` (no IAM users or static keys) | Verified live |

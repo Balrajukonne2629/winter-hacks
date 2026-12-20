@@ -27,7 +27,7 @@ Across South Asian households, family recipes are passed down orally in Hinglish
 ## Live Verification Status
 - `GET /api/health` -> `200 OK` (STS `843968570548`, S3 `ok`, DynamoDB `ACTIVE`).
 - `POST /api/upload` -> S3 upload verified live (`uploads/<uuid>.wav`); Amazon Transcribe is wired live and returns an honest `403 TRANSCRIBE_ACCESS_DENIED` while the project remains on Free Tier (Transcribe is included on the Paid Plan in `AWS Settings > Billing`).
-- `POST /api/demo-extract` & `POST /api/extract` -> Wired directly to real Strands + Bedrock (`apac.amazon.nova-lite-v1:0`); AWS returns `ValidationException: Operation not allowed` / `AccessDeniedException: Your account is currently being verified` until initial <2h project verification completes.
+- `POST /api/demo-extract` & `POST /api/extract` -> Wired directly to real Strands + Bedrock (`apac.amazon.nova-lite-v1:0`); AWS currently returns `ValidationException: Operation not allowed` in both `ap-south-1` and `us-east-1`, and `get-foundation-model-availability` reports `authorizationStatus: NOT_AUTHORIZED`.
 - DynamoDB `PUT` -> `PATCH /api/recipes/<id>/confirm` -> `GET /api/recipes/<id>` -> **verified live** against `AndaazSeRecipes`.
 
 *(Before recording the final demo video, re-run `POST /api/demo-extract` once AWS project verification completes, and upgrade the project plan in AWS Settings > Billing using available credits if showcasing live Amazon Transcribe.)*

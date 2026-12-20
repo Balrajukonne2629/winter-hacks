@@ -130,6 +130,19 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
 CORS(app, resources={r"/api/*": {"origins": [FRONTEND_ORIGIN, "http://127.0.0.1:5173"]}})
 
 
+@app.errorhandler(413)
+def handle_file_too_large(_err):
+    return (
+        jsonify(
+            {
+                "code": "FILE_TOO_LARGE",
+                "error": f"Audio file exceeds maximum size of {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.",
+            }
+        ),
+        413,
+    )
+
+
 def _json_safe(value):
     """Convert DynamoDB Decimal values into native Python numbers for JSON responses."""
     if isinstance(value, Decimal):
@@ -231,9 +244,9 @@ def _classify_aws_error(err: Exception) -> tuple[int, dict]:
                 "code": "BEDROCK_ACCOUNT_VERIFICATION_PENDING",
                 "error": f"{code}: {msg}",
                 "hint": (
-                    "AWS is still verifying this new project for Amazon Bedrock inference "
-                    "(usually under 2 hours). Retry once verification completes; check AWS "
-                    "Settings > Billing if it persists past 2 hours."
+                    "Amazon Bedrock model invocation is currently unauthorized/pending verification "
+                    "on this project (get-foundation-model-availability reports NOT_AUTHORIZED). "
+                    "Check AWS Bedrock Model Access / verification status and AWS Settings > Billing."
                 ),
             }
         if "service control policy" in lowered or code == "AccessDeniedException":
@@ -470,7 +483,9 @@ def upload_audio():
 
 @app.post("/api/extract")
 def extract_recipe():
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        body = {}
     transcript = str(body.get("transcript") or "").strip()
     if not transcript:
         return jsonify({"code": "INVALID_REQUEST", "error": "Field 'transcript' is required."}), 400
@@ -536,7 +551,9 @@ def get_recipe(recipe_id: str):
 
 @app.patch("/api/recipes/<recipe_id>/confirm")
 def confirm_ingredient(recipe_id: str):
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        body = {}
     ingredient_id = str(body.get("ingredientId") or "").strip()
     quantity = str(body.get("quantity") or "").strip()
     if not ingredient_id or not quantity:
